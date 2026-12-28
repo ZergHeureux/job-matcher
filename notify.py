@@ -53,7 +53,8 @@ def write_digest(rows, path: Path, threshold: int, date: str):
     path.write_text("\n".join(lines), encoding="utf-8")
 
 
-def telegram_chunks(rows, date: str) -> list[str]:
+def _chunks(rows, date: str) -> list[tuple[str, list[str]]]:
+    """Message texts, each with the ids of the jobs it lists."""
     e = html.escape
     def entry(i, r):
         added, missing = cv_lists(r)
@@ -62,17 +63,24 @@ def telegram_chunks(rows, date: str) -> list[str]:
                 + (f"\n➕ CV adds: {e('; '.join(added))}" if added else "")
                 + (f"\n⚠️ Missing from your profile: {e('; '.join(missing))}" if missing else ""))
 
-    entries = [f"<b>Job matches {date}</b> ({len(rows)} new)"] + [entry(i, r) for i, r in enumerate(rows, 1)]
+    entries = [(f"<b>Job matches {date}</b> ({len(rows)} new)", None)]
+    entries += [(entry(i, r), r["id"]) for i, r in enumerate(rows, 1)]
     if gaps := top_gaps(rows):
-        entries.append("<b>Gaps to fix in your CV/profile</b> (if you have them):\n"
-                       + "\n".join(f"• {e(g)} ({n})" for g, n in gaps))
-    chunks, cur = [], ""
-    for text in entries:
+        entries.append(("<b>Gaps to fix in your CV/profile</b> (if you have them):\n"
+                       + "\n".join(f"• {e(g)} ({n})" for g, n in gaps), None))
+    chunks, cur, ids = [], "", []
+    for text, job_id in entries:
         if cur and len(cur) + len(text) + 2 > TG_LIMIT:
-            chunks.append(cur)
-            cur = ""
+            chunks.append((cur, ids))
+            cur, ids = "", []
         cur = f"{cur}\n\n{text}" if cur else text[:TG_LIMIT]
-    return chunks + [cur] if cur else chunks
+        if job_id:
+            ids.append(job_id)
+    return chunks + [(cur, ids)] if cur else chunks
+
+
+def telegram_chunks(rows, date: str) -> list[str]:
+    return [text for text, _ in _chunks(rows, date)]
 
 
 def send_telegram(rows, token: str, chat_id: str, date: str) -> list[str]:
@@ -80,12 +88,19 @@ def send_telegram(rows, token: str, chat_id: str, date: str) -> list[str]:
     api = f"https://api.telegram.org/bot{token}"
     sent = []
     with httpx.Client(timeout=30) as c:
-        for chunk in telegram_chunks(rows, date):
-            c.post(f"{api}/sendMessage", data={"chat_id": chat_id, "text": chunk, "parse_mode": "HTML",
-                                                "disable_web_page_preview": "true"}).raise_for_status()
-        sent = [r["id"] for r in rows]
+        for text, ids in _chunks(rows, date):
+            try:
+                c.post(f"{api}/sendMessage", data={"chat_id": chat_id, "text": text, "parse_mode": "HTML",
+                                                    "disable_web_page_preview": "true"}).raise_for_status()
+            except httpx.HTTPError as e:
+                if not sent:
+                    raise
+                # type only: the message of an httpx error contains the bot token
+                log.error("Telegram failed after %d of %d jobs, the rest goes out next run: %s", len(sent), len(rows), type(e).__name__)
+                break
+            sent += ids
         for r in rows:
-            if r["cv_path"] and (ROOT / r["cv_path"]).exists():
+            if r["id"] in sent and r["cv_path"] and (ROOT / r["cv_path"]).exists():
                 try:
                     with open(ROOT / r["cv_path"], "rb") as f:
                         c.post(f"{api}/sendDocument", data={"chat_id": chat_id, "caption": f"CV · {r['company']} · {r['title']}"[:1000]},

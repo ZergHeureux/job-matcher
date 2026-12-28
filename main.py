@@ -82,7 +82,9 @@ def score(db, cfg, limit=None) -> list[str]:
 
 def make_cvs(db, cfg):
     from cv import generate_cvs
-    rows = [r for r in store.matches(db, cfg["threshold"]) if not r["cv_path"]]
+    # out/ is not versioned: a CV about to be sent may exist in the DB but not on this machine
+    rows = [r for i, r in enumerate(store.matches(db, cfg["threshold"]))
+            if not r["cv_path"] or (i < cfg["top_n"] and not (ROOT / r["cv_path"]).exists())]
     if rows:
         asyncio.run(generate_cvs(db, cfg, rows, OUT / "cvs"))
 
@@ -103,7 +105,7 @@ def notify(db, cfg, dry_run: bool) -> list:
         sent = send_telegram(rows, token, chat, date)
         store.mark_notified(db, sent)
         log.info("notified %d jobs", len(sent))
-        return rows
+        return [r for r in rows if r["id"] in sent]
     return []
 
 

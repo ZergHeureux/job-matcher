@@ -37,7 +37,8 @@ def _payload(out: dict):
 
 async def ask(system: str, prompt: str, schema: type[BaseModel], model: str, effort: str, timeout: int = 300):
     """One stateless, tool-less Claude call; returns a validated `schema` instance or raises LLMError."""
-    with tempfile.TemporaryDirectory() as tmp:  # empty cwd: no CLAUDE.md or project settings get loaded
+    # Empty cwd: no CLAUDE.md or project settings get loaded. Windows can still lock it after a kill: not fatal.
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         sys_file = Path(tmp) / "system.md"
         sys_file.write_text(system, encoding="utf-8")
         proc = await asyncio.create_subprocess_exec(
@@ -51,6 +52,7 @@ async def ask(system: str, prompt: str, schema: type[BaseModel], model: str, eff
             out, err = await asyncio.wait_for(proc.communicate(prompt.encode("utf-8")), timeout)
         except TimeoutError:
             proc.kill()
+            await proc.wait()
             raise LLMError(f"claude timed out after {timeout}s")
     try:
         res = json.loads(out)

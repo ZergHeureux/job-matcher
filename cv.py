@@ -124,7 +124,7 @@ async def generate_cvs(db, cfg, rows, out_dir: Path) -> int:
         base.with_suffix(".md").write_text(res.cv_markdown, encoding="utf-8")
         to_pdf(res.cv_markdown, base.with_suffix(".pdf"))
         for j in group:
-            store.set_cv(db, j.id, str(base.with_suffix(".pdf").relative_to(ROOT)), res.added, res.missing)
+            store.set_cv(db, j.id, base.with_suffix(".pdf").relative_to(ROOT).as_posix(), res.added, res.missing)
         if res.missing:
             log.info("CV %s: missing from your profile: %s", job.id, "; ".join(res.missing))
         return 1

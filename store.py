@@ -27,6 +27,9 @@ def connect(path: Path) -> sqlite3.Connection:
     db = sqlite3.connect(path)
     db.row_factory = sqlite3.Row
     db.executescript(SCHEMA)
+    # Rows written on Windows before cv_path was stored with "/": unreadable on the Linux runner.
+    db.execute("UPDATE jobs SET cv_path = replace(cv_path, '\\', '/') WHERE instr(cv_path, '\\')")
+    db.commit()
     return db
 
 

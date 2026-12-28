@@ -1,10 +1,12 @@
 import asyncio
+import logging
 
 from models import Job
 from prefilter import title_ok
 from sources import per_company
 from sources._http import get_json, strip_html
 
+log = logging.getLogger("workable")
 BASE = "https://apply.workable.com/api"
 
 
@@ -15,8 +17,9 @@ async def fetch(c, cfg) -> list[Job]:
             try:
                 d = await get_json(c, f"{BASE}/v2/accounts/{co['slug']}/jobs/{j['shortcode']}")
                 return strip_html(d.get("description", "")) + "\n" + strip_html(d.get("requirements", ""))
-            except Exception:
-                pass
+            except Exception as e:
+                log.warning("workable/%s %s: no description, retried next run: %r", co["slug"], j["shortcode"], e)
+                return None
         return ""
 
     async def one(co):
@@ -25,6 +28,8 @@ async def fetch(c, cfg) -> list[Job]:
         descs = await asyncio.gather(*(detail(co, j) for j in jobs))
         out = []
         for j, desc in zip(jobs, descs):
+            if desc is None:  # not returned, so not stored as seen
+                continue
             loc = ", ".join(filter(None, [j.get("city"), j.get("country")]))
             out.append(Job(
                 title=j["title"], company=co["name"], location=loc,
