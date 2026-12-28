@@ -1,0 +1,9 @@
+# your own profile, CV, keys and results stay on your machine
+.env
+config.yaml
+cv/master.md
+data/
+out/
+.venv/
+__pycache__/
+.pytest_cache/

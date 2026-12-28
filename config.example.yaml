@@ -1,0 +1,53 @@
+# Copy to config.yaml and describe yourself. Alex is a fictional candidate.
+# The more precise the profile, the better the scores: say what you want, what you refuse and what you have never done.
+profile: |
+  Name: Alex Example
+  Current role: AI Team Lead at Example Corp (since 2023), leading 6 engineers who build AI agents for customer support.
+  Previous: senior full-stack developer (Python, React, PostgreSQL) at Sample Software, 2017-2023.
+  Strengths: production agents, LLM evaluation, leading engineers.
+  No experience with: Kubernetes in production, Go, training models.
+  Target roles: Head of AI, AI Team Lead, Staff AI Engineer, Engineering Manager (AI).
+  Prefers: building production agents and leading a team. Avoid: research-only roles, junior scope, pre-sales.
+  Location: based in Lisbon, EU citizen. On-site or hybrid anywhere in Europe, or fully remote if open to Europe.
+  Salary floor: 60k EUR per year.
+  Languages: English (fluent), Portuguese (native).
+
+model: sonnet          # Claude Code alias for the latest Sonnet
+llm_concurrency: 3     # parallel `claude -p` processes
+threshold: 70          # write a CV and notify at or above this score
+top_n: 15              # max jobs in one Telegram message
+max_desc_chars: 6000
+
+prefilter:             # case-insensitive regex fragments, matched on whole words
+  # a title needs one seniority word AND one domain word
+  seniority: [lead, head, principal, staff, director, manager, architect, vp, chief]
+  domain: [ai, ml, "machine learning", "artificial intelligence", llm, genai, "gen ai", generative, "agents?", agentic,
+           engineering, tech, delivery, applied]
+  exclude_title: [junior, jr, intern, internship, graduate, apprentice, "working student", entry, "mid[- ]level", mid,
+                  "research scientist", researcher, phd, "product manager", "product lead", "program manager",
+                  account, sales, marketing, "recruit\\w*", talent, designer, design, counsel, legal, finance, accounting,
+                  "partnerships?", partner, "customer success", customer, "go[- ]to[- ]market", gtm, revenue, communications,
+                  policy, people, hr, security, "operations manager", "business development", "solutions? architects?",
+                  "engagement manager", "pre-?sales", "field engineering"]
+  exclude_description: ["phd (is )?required", "must (have|hold) a phd", "phd in .{0,40} required",
+                        "us citizens? only", "must be (a )?us citizen", "security clearance"]
+  # any job located in one of these places passes
+  onsite_ok: [europe, emea, eu, uk, "united kingdom", england, london, ireland, dublin, france, paris, lyon, germany, berlin,
+              munich, hamburg, netherlands, amsterdam, belgium, brussels, luxembourg, switzerland, zurich, geneva, denmark,
+              copenhagen, sweden, stockholm, norway, oslo, finland, helsinki, spain, madrid, barcelona, portugal, lisbon,
+              porto, italy, milan, rome, austria, vienna, poland, warsaw, krakow, czech, prague, estonia, tallinn, greece, athens]
+  # elsewhere, a job passes only if it is remote and its location is empty or matches one of these
+  remote_ok_regions: [anywhere, worldwide, global, international]
+  # ...and nothing in its location or description matches these
+  remote_bad: ["us only", "usa only", "united states only", "us[- ]based", "based in the us", "americas only",
+               "north america only", "must be (based|located|residing) in the (us|united states|usa)",
+               "(pst|est|pt|et|cst) (time ?zone|hours)", "us time ?zones?", latam]
+  salary_floor: {EUR: 60000, USD: 70000, GBP: 50000, CHF: 80000}   # jobs with no posted salary are kept
+
+adzuna:                # skipped without a (free) key
+  countries: [fr, be, de, nl, gb]
+  queries: ["AI lead", "head of AI", "AI engineering manager", "staff AI engineer"]
+  max_days_old: 14
+
+hn:
+  max_comments: 1000

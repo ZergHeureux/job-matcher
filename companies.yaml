@@ -1,0 +1,13 @@
+# Companies to follow. ats is one of greenhouse, lever, ashby, workable; slug is the name in the job board's URL.
+- {name: Anthropic, ats: greenhouse, slug: anthropic}
+- {name: Databricks, ats: greenhouse, slug: databricks}
+- {name: Datadog, ats: greenhouse, slug: datadog}
+- {name: GitLab, ats: greenhouse, slug: gitlab}
+- {name: Vercel, ats: greenhouse, slug: vercel}
+- {name: Contentsquare, ats: lever, slug: contentsquare}
+- {name: Palantir, ats: lever, slug: palantir}
+- {name: Cohere, ats: ashby, slug: cohere}
+- {name: Notion, ats: ashby, slug: notion}
+- {name: OpenAI, ats: ashby, slug: openai}
+- {name: Supabase, ats: ashby, slug: supabase}
+- {name: Hugging Face, ats: workable, slug: huggingface}
